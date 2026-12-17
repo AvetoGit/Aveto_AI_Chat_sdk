@@ -203,8 +203,12 @@ export function resolveConfig(
 
   // A custom chat handler implies a custom backend: disable the built-in REST
   // session endpoints unless sessions were explicitly configured.
-  const customChatActive = Boolean(merged.onMessage || merged.adapter?.streamChat);
-  const previousCustomChat = Boolean(base.onMessage || base.adapter?.streamChat);
+  const customChatActive = Boolean(
+    merged.apiHandler || merged.apiConfig || merged.onMessage || merged.adapter?.streamChat
+  );
+  const previousCustomChat = Boolean(
+    base.apiHandler || base.apiConfig || base.onMessage || base.adapter?.streamChat
+  );
   if (customChatActive && !previousCustomChat && input.features?.sessions === undefined) {
     merged = { ...merged, features: { ...merged.features, sessions: false } };
   }

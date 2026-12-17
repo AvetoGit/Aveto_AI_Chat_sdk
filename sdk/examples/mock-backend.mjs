@@ -11,8 +11,9 @@ function corsHeaders(req) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Credentials": "true",
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Token, X-Tenant",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-Token, X-Tenant, X-Custom, X-Conversation, X-Async",
     Vary: "Origin",
   };
 }
@@ -73,6 +74,7 @@ function writeAnswer(res, text, closedRef, timers) {
 export function createMockBackendHandler(options = {}) {
   const { onRequest } = options;
   let sessionCounter = 0;
+  let apiCounter = 0;
 
   const handler = async (req, res) => {
     const url = new URL(req.url || "/", "http://localhost");
@@ -156,6 +158,104 @@ export function createMockBackendHandler(options = {}) {
         sseSend(res, { type: "show_lead_form" });
       }
       writeAnswer(res, answer, closedRef, timers);
+      return;
+    }
+
+    if (
+      req.method === "POST" &&
+      (path === "/api/direct-chat" || path === "/api/chat-proxy")
+    ) {
+      const raw = await readBody(req);
+      let body = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        body = {};
+      }
+      const history = Array.isArray(body.messages) ? body.messages : [];
+      const lastUser = [...history].reverse().find((turn) => turn?.role === "user") || {};
+      const message = String(body.message || lastUser.content || "").trim() || "Hello";
+      apiCounter += 1;
+      const conversationId = String(body.conversationId || `api-session-${apiCounter}`);
+      const label = path === "/api/chat-proxy" ? "proxy" : "direct";
+      json(
+        res,
+        200,
+        {
+          message: `Demo ${label} response to "${message}".`,
+          conversationId,
+          metadata: { endpoint: path, historyTurns: history.length },
+        },
+        cors
+      );
+      return;
+    }
+
+    if (path === "/api/echo") {
+      const raw = req.method === "GET" || req.method === "HEAD" ? "" : await readBody(req);
+      let body = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        body = {};
+      }
+      const query = Object.fromEntries(url.searchParams.entries());
+      const queryMessage = url.searchParams.get("message") || "";
+      const message = String(body.message ?? queryMessage ?? "").trim() || "Hello";
+      const conversationId = body.conversationId ?? url.searchParams.get("conversationId") ?? null;
+      json(
+        res,
+        200,
+        {
+          message: `Echo: ${message}`,
+          conversationId,
+          metadata: {
+            method: req.method,
+            body,
+            query,
+            headers: {
+              authorization: req.headers.authorization || null,
+              custom: req.headers["x-custom"] || null,
+              async: req.headers["x-async"] || null,
+              conversation: req.headers["x-conversation"] || null,
+            },
+          },
+        },
+        cors
+      );
+      return;
+    }
+
+    if (req.method === "POST" && path === "/api/aliases") {
+      await readBody(req);
+      json(
+        res,
+        200,
+        { reply: "Alias reply", session_id: "alias-session", metadata: { provider: "alias" } },
+        cors
+      );
+      return;
+    }
+
+    if (req.method === "POST" && path === "/api/error") {
+      await readBody(req);
+      json(res, 502, { detail: "Upstream model unavailable" }, cors);
+      return;
+    }
+
+    if (req.method === "POST" && path === "/api/slow") {
+      const raw = await readBody(req);
+      let body = {};
+      try {
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        body = {};
+      }
+      const delay = Math.min(Math.max(Number(body.delayMs || url.searchParams.get("delayMs") || 200), 0), 2000);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      if (!res.destroyed && !res.writableEnded) {
+        json(res, 200, { message: "Slow response", conversationId: body.conversationId || null }, cors);
+      }
       return;
     }
 

@@ -70,7 +70,12 @@ export default function Chatbot({ onClose, onMinimize }: { onClose?: () => void;
     enabled: config.features.persistence,
   });
   // Server-side conversation used to persist the transcript (HttpOnly cookie).
-  const { conversationId, ensure: ensureSession, rotate: rotateSession } = useChatSession({
+  const {
+    conversationId,
+    ensure: ensureSession,
+    rotate: rotateSession,
+    setConversationId: adoptConversationId,
+  } = useChatSession({
     adapter,
     enabled: config.features.sessions,
     namespace,
@@ -166,6 +171,7 @@ export default function Chatbot({ onClose, onMinimize }: { onClose?: () => void;
     leadSubmittedRef.current = false;
     // End the stored conversation and create a fresh session for the new chat.
     if (config.features.sessions) void rotateSession();
+    else adoptConversationId(null);
   };
 
   const handleMinimize = () => {
@@ -395,12 +401,19 @@ export default function Chatbot({ onClose, onMinimize }: { onClose?: () => void;
     try {
       // The session id lives in sessionStorage; creating it may take a moment
       // on the first turn. Without one the reply still streams, just unpersisted.
-      const activeConversationId = await ensureSession();
+      let activeConversationId = await ensureSession();
       await streamChat(
         adapter,
         history,
         {
           onStatus: (s) => setStatus(s),
+          onResponse: (response) => {
+            if (response.conversationId && response.conversationId !== activeConversationId) {
+              activeConversationId = response.conversationId;
+              adoptConversationId(response.conversationId);
+              emit("conversation-started", { conversationId: response.conversationId });
+            }
+          },
           onToken: (token) => {
             rawAnswer += token;
             if (assistantId === null) {

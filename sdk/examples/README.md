@@ -20,9 +20,10 @@ node mock-backend.mjs          # http://127.0.0.1:8787
 ```
 
 The mock implements `/api/session`, `/api/session/:id/history`, `/api/session/:id/end`,
-`/api/chat-bot` (SSE streaming), `/api/lead`, `/api/feedback`, `/api/events` and `/api/link-click`
-with CORS. It streams a demo answer, suggestions, and opens the lead form when the message mentions
-`form`, `contact`, or `support`.
+`/api/chat-bot` (SSE streaming), `/api/direct-chat` and `/api/chat-proxy` (JSON common-response
+endpoints for API integration examples), `/api/lead`, `/api/feedback`, `/api/events` and
+`/api/link-click` with CORS. It streams a demo answer, suggestions, and opens the lead form when
+the message mentions `form`, `contact`, or `support`.
 
 ## Plain HTML + JavaScript (`plain-html/`)
 
@@ -75,6 +76,36 @@ cd frontend/sdk/examples/angular
 npm install
 npm start         # ng serve, http://localhost:4200
 npm run build     # output in dist/angular-example/browser
+```
+
+## Flexible API integration (`api-integration/`)
+
+Plain HTML demo with a selector for the three integration approaches: declarative `apiConfig`
+(direct JSON API with templates/mapping), custom async `apiHandler`, and a backend proxy
+(`apiConfig` pointing at `/api/chat-proxy` on your own backend). Shows a live code snippet and
+event log for conversation-id adoption and errors.
+
+```bash
+cd frontend/sdk
+python3 -m http.server 8788 --bind 127.0.0.1
+# start mock backend in another terminal: node examples/mock-backend.mjs
+# open http://127.0.0.1:8788/examples/api-integration/
+# optional API override / approach selection:
+# .../examples/api-integration/?approach=apiHandler&api=http://127.0.0.1:8787
+```
+
+### Automated reference validation matrix
+
+`examples/api-integration/validate.mjs` starts the mock backend and validates every scenario
+across all approaches using the built SDK output, including `apiConfig` (POST/GET templates,
+headers/auth, mapping, aliases, conversation-id propagation, errors, timeout, CORS, validation),
+`apiHandler` (string/object/streaming/fetch/errors/abort), backend proxy, precedence,
+session auto-disable, REST/SSE, legacy `onMessage` and partial custom adapters.
+
+```bash
+cd frontend/sdk
+npm run build
+npm run validate:api
 ```
 
 ## Backend-rendered HTML (`backend-html/`)

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chatbot SDK — API integration approaches</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        margin: 0;
+        padding: 32px;
+        background: #f5f7fa;
+        color: #172033;
+      }
+      main { max-width: 760px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { line-height: 1.5; color: #44506a; }
+      .approaches { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+      button {
+        border: 1px solid #c7d2e5;
+        background: #fff;
+        color: #172033;
+        border-radius: 8px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button.active { border-color: #004280; background: #004280; color: #fff; }
+      pre {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 16px;
+        border-radius: 10px;
+        overflow: auto;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      #log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #44506a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Flexible API integration</h1>
+      <p>
+        Choose one of the three integration approaches below. Each initializes the same widget UI
+        against the mock backend in <code>examples/mock-backend.mjs</code>.
+      </p>
+      <div class="approaches">
+        <button data-approach="apiConfig">1. Built-in apiConfig</button>
+        <button data-approach="apiHandler">2. Custom apiHandler</button>
+        <button data-approach="proxy">3. Backend proxy</button>
+      </div>
+      <pre id="snippet"></pre>
+      <div id="log">Open the launcher at the bottom-right to chat.</div>
+    </main>
+
+    <script src="../../dist/chatbot-widget.iife.js"></script>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const API_BASE = (params.get("api") || "http://127.0.0.1:8787").replace(/\/$/, "");
+      const snippet = document.getElementById("snippet");
+      const log = document.getElementById("log");
+      let widget = null;
+      let activeApproach = null;
+
+      const endpoints = {
+        lead: `${API_BASE}/api/lead`,
+        feedback: `${API_BASE}/api/feedback`,
+        analytics: `${API_BASE}/api/events`,
+        linkClick: `${API_BASE}/api/link-click`,
+      };
+
+      const approaches = {
+        apiConfig: {
+          title: "Built-in API config",
+          snippet: `ChatbotWidget.init({
+  config: {
+    botId: "demo-bot",
+    apiConfig: {
+      url: "${API_BASE}/api/direct-chat",
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: {
+        message: "{{message}}",
+        conversationId: "{{conversationId}}",
+        history: "{{history}}"
+      },
+      timeoutMs: 15000, // CORS errors are reported clearly
+      mapResponse: (data) => ({
+        message: data.message,
+        conversationId: data.conversationId,
+        metadata: data.metadata
+      })
+    }
+  }
+});`,
+          config: () => ({
+            botId: "demo-bot",
+            apiConfig: {
+              url: `${API_BASE}/api/direct-chat`,
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: {
+                message: "{{message}}",
+                conversationId: "{{conversationId}}",
+                history: "{{history}}",
+              },
+              timeoutMs: 15000,
+              mapResponse: (data) => ({
+                message: data.message,
+                conversationId: data.conversationId,
+                metadata: data.metadata,
+              }),
+            },
+          }),
+        },
+        apiHandler: {
+          title: "Custom API handler",
+          snippet: `ChatbotWidget.init({
+  config: {
+    apiHandler: async (message, { conversationId, history, signal }) => {
+      const response = await fetch("${API_BASE}/api/direct-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, conversationId, history }),
+        signal
+      });
+      if (!response.ok) throw new Error("API error " + response.status);
+      const data = await response.json();
+      return {
+        message: data.message,
+        conversationId: data.conversationId,
+        metadata: data.metadata
+      };
+    }
+  }
+});`,
+          config: () => ({
+            apiHandler: async (message, { conversationId, history, signal }) => {
+              const response = await fetch(`${API_BASE}/api/direct-chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message, conversationId, history }),
+                signal,
+              });
+              if (!response.ok) throw new Error(`API error ${response.status}`);
+              const data = await response.json();
+              return {
+                message: data.message,
+                conversationId: data.conversationId,
+                metadata: data.metadata,
+              };
+            },
+          }),
+        },
+        proxy: {
+          title: "Backend proxy",
+          snippet: `// In production point this at your own same-origin backend route,
+// e.g. url: "/api/chat-proxy". Keep secret API keys on the server.
+ChatbotWidget.init({
+  config: {
+    apiConfig: {
+      url: "${API_BASE}/api/chat-proxy",
+      method: "POST",
+      body: {
+        message: "{{message}}",
+        conversationId: "{{conversationId}}",
+        messages: "{{messages}}"
+      },
+      timeoutMs: 15000
+    }
+  }
+});`,
+          config: () => ({
+            apiConfig: {
+              url: `${API_BASE}/api/chat-proxy`,
+              method: "POST",
+              body: {
+                message: "{{message}}",
+                conversationId: "{{conversationId}}",
+                messages: "{{messages}}",
+              },
+              timeoutMs: 15000,
+            },
+          }),
+        },
+      };
+
+      function mount(approach) {
+        if (widget) {
+          widget.destroy();
+          widget = null;
+        }
+        if (!window.ChatbotWidget) {
+          log.textContent = "SDK bundle not found. Run `npm run build` in frontend/sdk first.";
+          return;
+        }
+        activeApproach = approach;
+        const definition = approaches[approach];
+        snippet.textContent = definition.snippet;
+        document.querySelectorAll("button[data-approach]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.approach === approach);
+        });
+        log.textContent = `Mounted: ${definition.title}`;
+        widget = window.ChatbotWidget.init({
+          config: {
+            id: `api-demo-${approach}`,
+            title: definition.title,
+            storage: { namespace: `api-demo-${approach}` },
+            endpoints,
+            ...definition.config(),
+          },
+        });
+        widget.element.addEventListener("chatbot:conversation-started", (event) => {
+          log.textContent = `${definition.title} — conversationId: ${event.detail.conversationId}`;
+        });
+        widget.element.addEventListener("chatbot:error", (event) => {
+          log.textContent = `${definition.title} error: ${event.detail.message}`;
+        });
+      }
+
+      document.querySelectorAll("button[data-approach]").forEach((button) => {
+        button.addEventListener("click", () => mount(button.dataset.approach));
+      });
+
+      mount(params.get("approach") || "apiConfig");
+    </script>
+  </body>
+</html>

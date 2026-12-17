@@ -15,8 +15,9 @@ Nuxt, server-rendered pages, or React without installing React themselves.
   choices, course cards, learning paths, lead capture (with optional browser-side encryption),
   feedback, transcript download, new chat, minimize/maximize, sound/voice/emoji, attachments,
   persistence, sessions, analytics and link-click tracking.
-- **Configurable backend**: built-in REST/SSE adapter matching the existing protocol, a simple
-  `onMessage` callback, custom partial adapters, request/response mapping, and async auth hooks.
+- **Configurable backend**: built-in REST/SSE adapter matching the existing protocol, declarative
+  `apiConfig` HTTP integration, custom async `apiHandler`, simple `onMessage` callback, custom
+  partial adapters, request/response mapping, and async auth hooks.
 - **Lifecycle and events**: `init`, `destroy`, `open`, `close`, `toggle`, `updateConfig`,
   multiple independent instances/namespaces, DOM `CustomEvent`s and callbacks.
 - **TypeScript first**: full declarations for ESM and React entry points, plus IIFE global bundle.
@@ -65,9 +66,13 @@ React copy; only `chatbot-widget-sdk/react` expects the host app's React.
 - **CDN / direct hosting**: upload `dist/chatbot-widget.iife.js` (and any maps) to your CDN or
   static server and load it with a `<script src="...">` tag. Pin a versioned path for cache
   safety; no build step is needed on the consumer side.
-- **Source in this monorepo**: the Next.js app imports `@/sdk/src/...` directly, so it does not
-  need the package or its lockfile. Consumer examples use the built `dist` through
-  `"chatbot-widget-sdk": "file:../.."`.
+- **GitHub dependency**: the SDK is published from
+  `https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git`. Install it with
+  `npm install "git+https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git#main"` (or add
+  `"chatbot-widget-sdk": "git+https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git#main"` to
+  `package.json`). The repository root exposes the prebuilt `sdk/dist` files. The kept local
+  copy in this project is for SDK development; consumer examples inside it use the built `dist`
+  through `"chatbot-widget-sdk": "file:../.."`.
 
 ## Integration
 
@@ -161,7 +166,7 @@ Element API: `config` (getter/setter, complex config), `instanceIdValue`, `open(
 Observed attributes (camelCase config fields are mapped to kebab-case; booleans accept
 `true/false/1/0/yes/no/on/off` or an empty attribute as true):
 
-`instance-id`, `title`, `subtitle`, `welcome-message`, `placeholder`, `api-url`, `logo-url`,
+`instance-id`, `title`, `subtitle`, `welcome-message`, `placeholder`, `api-url`, `bot-id`, `logo-url`,
 `position`, `theme`, `theme-mode`, `initial-open`, `width`, `height`, `compact-width`,
 `compact-height`, `z-index`, `font-family`, `brand-name`, `organization`, `tagline`,
 `welcome-title`, `description`, `footer`, `logo-text`, `user-label`, `assistant-label`,
@@ -177,7 +182,7 @@ Observed attributes (camelCase config fields are mapped to kebab-case; booleans 
 `lead-encryption-public-key`, `approved-link-domains` (comma-separated), `custom-css`.
 
 Attribute changes after mount re-resolve and replace the widget configuration. Complex options
-(`events`, `adapter`, `onMessage`, `mapping`, `topics`, `welcome.starters`, `launcher.helpTip`
+(`events`, `adapter`, `apiConfig`, `apiHandler`, `onMessage`, `mapping`, `topics`, `welcome.starters`, `launcher.helpTip`
 subfields not listed above, `theme.colors`, `theme.cssVariables`, `auth`, etc.) must be passed via
 the `config` property or `ChatbotWidget.init`.
 
@@ -262,6 +267,9 @@ All fields are optional; defaults preserve the existing Mento experience. `DEFAU
 | `welcomeMessage` | `"Welcome to Management Concepts! I'm Mento, your AI training assistant."` | Shorthand for `welcome.message`. |
 | `placeholder` | `"Type your message..."` | Composer placeholder. |
 | `apiUrl` | — | Shorthand for `endpoints.chat`. |
+| `botId` | falls back to `id` | Identifier exposed to API templates as `{{botId}}`. |
+| `apiConfig` | — | Declarative direct HTTP API integration (Approach 1). |
+| `apiHandler` | — | Custom async API handler function (Approach 2). |
 | `logoUrl` | — | Shorthand for `branding.logoUrl`. |
 | `position` | `"bottom-right"` | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"`. |
 | `initialOpen` | `false` | Open the chat window on init. |
@@ -332,9 +340,10 @@ Defaults: `attachments` `false`, `emojiPicker` `true`, `voiceInput` `true`, `sou
 `minimize` `true`, `persistence` `true`, `sessions` `true`, `linkClickTracking` `true`,
 `maxLength` `10000`.
 
-Setting `onMessage` or `adapter.streamChat` automatically disables `features.sessions` unless
-`sessions` is explicitly set. `fileAttachments` configures `enabled` (alias for
-`features.attachments`), `accept` (file input accept string), `maxSizeBytes`, and `onAttach(file)`.
+Setting `apiHandler`, `apiConfig`, `onMessage` or `adapter.streamChat` automatically disables
+`features.sessions` unless `sessions` is explicitly set. `fileAttachments` configures `enabled`
+(alias for `features.attachments`), `accept` (file input accept string), `maxSizeBytes`, and
+`onAttach(file)`.
 
 ### `endpoints`, `auth`, `analytics`, `errors`
 
@@ -354,6 +363,166 @@ Setting `onMessage` or `adapter.streamChat` automatically disables `features.ses
   `interruptedSuffix` (appended when a stream fails after partial output).
 
 ## Backend independence
+
+### Flexible API integration (three approaches)
+
+All three approaches share the same message flow, response normalization, error handling and
+conversation-id propagation. The widget UI does not know which approach is used.
+
+**Common response interface**
+
+Every custom API response is normalized to `ChatbotApiResponse`:
+
+```ts
+interface ChatbotApiResponse {
+  message: string;
+  conversationId: string | null;
+  metadata: Record<string, unknown>;
+}
+```
+
+`normalizeApiResponse(raw)` is exported for reuse. It accepts a plain string, the standard
+`{ message, conversationId, metadata }` shape, common text aliases (`reply`, `content`, `answer`,
+`text`, `response`, `output`, `botMessage`), nested `message.content`, OpenAI-style
+`choices[0].message.content`, and conversation aliases (`conversation_id`, `sessionId`,
+`session_id`). Returned `conversationId` values are adopted for subsequent turns and emit
+`conversation-started`.
+
+**Approach 1 — declarative `apiConfig` (direct HTTP API)**
+
+Best for browser-accessible JSON APIs or your own same-origin proxy. No separate backend wrapper
+code is required.
+
+```js
+ChatbotWidget.init({
+  config: {
+    botId: "123",
+    apiConfig: {
+      url: "https://api.example.com/chat",
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: {
+        message: "{{message}}",
+        conversationId: "{{conversationId}}",
+        history: "{{history}}",
+      },
+      timeoutMs: 15000,
+      mapResponse: (data) => ({
+        message: data.reply,
+        conversationId: data.conversationId,
+        metadata: data.meta,
+      }),
+    },
+  },
+});
+```
+
+`apiConfig` options:
+
+| Option | Description |
+| --- | --- |
+| `url` | Required. Absolute `http(s)` URL or same-origin path starting with `/` (e.g. `/api/chat`). Protocol-relative URLs, userinfo, fragments, whitespace/control characters and non-HTTP schemes are rejected. URLs support templating. |
+| `method` | `GET`, `POST` (default), `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`. |
+| `headers` | Template-resolved header object, or sync/async function returning headers. |
+| `auth` | Same `AuthConfig` shape as widget-level `auth`; merged over widget `auth`. Supports `token`, async `getToken()`, `header`, `scheme`, `headers`, `credentials`. |
+| `body` | Dynamic request body (object/array/string). Defaults to `{ message, messages, conversationId?, metadata? }`. For `GET`/`HEAD`, object body/query values are appended as query parameters. |
+| `query` | Extra query parameters appended to the URL (template-resolved; arrays repeat the key). |
+| `timeoutMs` | Request timeout in milliseconds (positive finite number, default `30000`). |
+| `credentials` | `fetch` credentials mode (`same-origin`, `include`, `omit`); defaults to `auth.credentials` or `same-origin`. |
+| `mapResponse` | Optional sync/async mapper `(data, context) => commonResponseOrSupportedShape`. `context` includes `message`, `conversationId`, `history`, `messages`, `metadata`, `botId`, `request`, `signal`. |
+
+Template strings support `{{message}}`, `{{userMessage}}`, `{{conversationId}}`,
+`{{conversation_id}}`, `{{history}}`, `{{messages}}`, `{{uiMessages}}`, `{{metadata}}`,
+`{{botId}}` and dotted metadata paths such as `{{metadata.page_url}}`. An exact placeholder
+returns the raw value type (array/object/number/null); embedded placeholders stringify. URL
+placeholders are URL-encoded. Template values come from the user's message and conversation
+context on every request.
+
+**Approach 2 — custom `apiHandler` function**
+
+Use when you need custom logic, a different SDK, or an API response shape that is easier to
+transform in code:
+
+```js
+ChatbotWidget.init({
+  config: {
+    apiHandler: async (message, context) => {
+      const response = await fetch("https://api.example.com/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          conversationId: context.conversationId,
+          history: context.history,
+        }),
+        signal: context.signal,
+      });
+      if (!response.ok) throw new Error(`API error ${response.status}`);
+      const data = await response.json();
+      return {
+        message: data.reply,
+        conversationId: data.conversationId,
+        metadata: data.meta,
+      };
+    },
+  },
+});
+```
+
+`apiHandler(message, context)` is called on every user message. `context` contains `message`,
+`history` (trimmed conversation turns), `messages` (full UI message list), `conversationId`,
+`metadata`, `botId`, `request`, `signal` and `handlers` (`onToken`, structured handlers,
+`onResponse`). The handler may return a string, a common response object or any supported shape;
+it may also stream through `context.handlers.onToken` and return `undefined`. Empty responses
+throw `"Empty response from assistant"`. Errors thrown by the handler propagate to the widget's
+error flow; the abort signal is forwarded.
+
+**Approach 3 — backend proxy (confidential credentials)**
+
+When the upstream API requires secret keys or credentials that must not ship in browser
+JavaScript, point `apiConfig` at your own backend route. The SDK sends the message and
+conversation context and processes the returned common response, while your server adds secrets
+and proxies upstream:
+
+```js
+ChatbotWidget.init({
+  config: {
+    // Same-origin route on your server: it injects the secret API key,
+    // calls the upstream API, and returns { message, conversationId?, metadata? }.
+    apiConfig: {
+      url: "/api/chat-proxy",
+      method: "POST",
+      body: {
+        message: "{{message}}",
+        conversationId: "{{conversationId}}",
+        history: "{{history}}",
+        metadata: "{{metadata}}",
+      },
+      timeoutMs: 30000,
+    },
+  },
+});
+```
+
+You can also use the built-in REST protocol (`endpoints.chat`, default `/api/chat-bot`) with a
+same-origin backend proxy, or override only chat via `adapter.streamChat` / `onMessage`. Because
+same-origin proxy calls do not need cross-origin access, they avoid CORS and keep cookies
+`same-origin`. For direct browser calls, the upstream API must permit browser access (CORS and
+public/non-confidential auth only).
+
+**Precedence, sessions and errors**
+
+- Chat precedence: `apiHandler` > `apiConfig` > `onMessage` > `adapter.streamChat` > built-in
+  REST. Other adapter methods (`submitLead`, feedback, analytics, etc.) still use
+  `config.adapter` overrides then REST defaults.
+- Any custom chat mode auto-disables `features.sessions` unless `features.sessions` is explicitly
+  set to `true`.
+- Non-2xx responses throw `ChatHttpError(status, message)` using `error`/`detail`/`message` from
+  the response body when available.
+- Timeouts abort the request and throw a clear timeout error. Network/CORS `TypeError` failures
+  are surfaced with a message mentioning URL, network and CORS configuration.
+- Request headers (including auth tokens) are never logged. Error messages contain only parsed
+  body text (truncated), never request headers.
 
 ### Built-in REST adapter protocol
 
@@ -415,8 +584,9 @@ const widget = ChatbotWidget.init({
 });
 ```
 
-`onMessage` takes precedence over `adapter.streamChat`. Because custom chat implies a custom
-backend, sessions are disabled automatically unless `features.sessions` is explicitly set.
+`apiHandler` and `apiConfig` take precedence over `onMessage`; `onMessage` takes precedence over
+`adapter.streamChat`. Because custom chat implies a custom backend, sessions are disabled
+automatically unless `features.sessions` is explicitly set.
 
 ### Security notes
 
@@ -446,13 +616,15 @@ follows `prefers-color-scheme` and cleans up its media-query listener on destroy
 `chatbot-widget-sdk` exports all public types (`ChatbotWidgetConfig`, `ResolvedChatbotConfig`,
 `ThemeConfig`, `BrandingConfig`, `EventsConfig`, event detail types, `ChatAdapter`,
 `ChatAdapterPartial`, `ChatRequest`, `StreamHandlers`, `MessageHandler`, `RestMapping`,
-`NormalizedStreamEvent`, `InitWidgetOptions`, `ChatbotWidgetInstance`, etc.) plus runtime
-helpers: `init`, `destroy`, `destroyAll`, `open`, `close`, `toggle`, `updateConfig`, `getInstance`,
+`ApiConfig`, `ApiHeaders`, `ApiRequestContext`, `ApiHandler`, `ApiHandlerContext`,
+`ChatbotApiResponse`, `NormalizedStreamEvent`, `InitWidgetOptions`, `ChatbotWidgetInstance`,
+etc.) plus runtime helpers: `init`, `destroy`, `destroyAll`, `open`, `close`, `toggle`, `updateConfig`, `getInstance`,
 `listInstances`, `defineChatbotElement`, `ChatbotWidgetElement`, `CHATBOT_ELEMENT_TAG`,
 `WidgetController`, `DEFAULT_CONFIG`, `resolveConfig`, `updateResolvedConfig`, `deepMerge`,
 `WidgetContext`, `WidgetProvider`, `useWidget`, `widgetDomEventName`, `WIDGET_DOM_EVENT_PREFIX`,
 `encryptLeadPayload`, approved-link helpers, protocol helpers, `createRestAdapter`,
-`resolveAdapter`, `buildHistory`, `createMessage`, `storedMessageSequence`, `splitReply`,
+`resolveAdapter`, `normalizeApiResponse`, `resolveApiTemplate`, `DEFAULT_API_TIMEOUT_MS`,
+`buildHistory`, `createMessage`, `storedMessageSequence`, `storedConversationId`, `splitReply`,
 `CHAT_ERROR_MESSAGE`. `chatbot-widget-sdk/react` exports default/named `ChatbotWidgetReact`,
 `ChatbotWidgetReactHandle`, `ChatbotWidgetReactProps` and re-exports config/event types.
 
@@ -467,7 +639,13 @@ helpers: `init`, `destroy`, `destroyAll`, `open`, `close`, `toggle`, `updateConf
   widget styles/icons (~831 KB raw / ~277 KB gzip).
 - `onMessage`/custom adapters are responsible for their own request formatting, error handling,
   and streaming semantics; return a non-empty string or emit tokens via `handlers.onToken`.
+  `apiConfig` and `apiHandler` handle JSON request/response normalization, timeout/abort, HTTP
+  errors and conversation-id propagation for you.
+- Direct `apiConfig`/`apiHandler` requests are subject to browser CORS; use the backend proxy
+  approach for confidential credentials or upstream APIs that do not allow browser access.
 - Default storage keys are shared on `"default"` namespace for backwards compatibility; set a
   unique `storage.namespace` for multiple widgets or multi-tenant pages.
-- See `examples/` for runnable plain HTML, React, Vue, Angular and backend-rendered HTML demos
-  against a dependency-free mock backend.
+- See `examples/` for runnable plain HTML, React, Vue, Angular, API-integration and
+  backend-rendered HTML demos against a dependency-free mock backend. Run
+  `npm run validate:api` (after `npm run build`) for the end-to-end reference validation matrix
+  covering `apiConfig`, `apiHandler`, backend proxy, REST/SSE, `onMessage` and custom adapters.

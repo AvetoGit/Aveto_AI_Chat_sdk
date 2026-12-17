@@ -7,6 +7,7 @@ import type {
   StreamHandlers,
 } from "./types";
 import { createRestAdapter } from "./rest";
+import { createFlexibleStreamChat } from "./flexible";
 
 function lastUserMessageText(request: ChatRequest): string {
   if (request.userMessage?.content) return request.userMessage.content;
@@ -48,7 +49,8 @@ function streamFromMessageHandler(onMessage: MessageHandler): ChatAdapter["strea
 
 /**
  * Resolve the effective adapter for a config: built-in REST defaults merged with
- * any custom adapter methods, with `onMessage` taking precedence for chat.
+ * any custom adapter methods. Chat precedence: `apiHandler` > `apiConfig` >
+ * `onMessage` > `adapter.streamChat` > built-in REST.
  */
 export function resolveAdapter(config: ResolvedChatbotConfig): ResolvedAdapter {
   const rest = createRestAdapter({ config });
@@ -61,7 +63,10 @@ export function resolveAdapter(config: ResolvedChatbotConfig): ResolvedAdapter {
       }
     }
   }
-  if (config.onMessage) {
+  const flexibleStreamChat = createFlexibleStreamChat(config);
+  if (flexibleStreamChat) {
+    adapter.streamChat = flexibleStreamChat;
+  } else if (config.onMessage) {
     adapter.streamChat = streamFromMessageHandler(config.onMessage);
   }
   return adapter;

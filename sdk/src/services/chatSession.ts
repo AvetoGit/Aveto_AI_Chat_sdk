@@ -95,6 +95,8 @@ export interface ChatSession {
   ensure: () => Promise<string | null>;
   /** End the current conversation and start a new one. */
   rotate: () => Promise<string | null>;
+  /** Adopt a conversation id returned by a custom chat API. */
+  setConversationId: (id: string | null) => void;
 }
 
 export function useChatSession({
@@ -106,7 +108,7 @@ export function useChatSession({
   onEnded,
   onError,
 }: ChatSessionOptions): ChatSession {
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversationId, setConversationIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const idRef = useRef<string | null>(null);
   const pendingRef = useRef<Promise<string | null> | null>(null);
@@ -118,7 +120,7 @@ export function useChatSession({
 
   const adopt = useCallback((id: string | null) => {
     idRef.current = id;
-    if (mountedRef.current) setConversationId(id);
+    if (mountedRef.current) setConversationIdState(id);
   }, []);
 
   const ensure = useCallback(async (): Promise<string | null> => {
@@ -162,6 +164,16 @@ export function useChatSession({
     return pendingRef.current;
   }, [adopt]);
 
+  const setConversationId = useCallback(
+    (id: string | null) => {
+      generationRef.current += 1;
+      pendingRef.current = null;
+      storeId(id, callbacksRef.current.namespace);
+      adopt(id);
+    },
+    [adopt]
+  );
+
   const rotate = useCallback(async (): Promise<string | null> => {
     const { adapter: currentAdapter, namespace: ns } = callbacksRef.current;
     const previous = idRef.current;
@@ -195,5 +207,5 @@ export function useChatSession({
     };
   }, [adapter, enabled, ensure, namespace]);
 
-  return { conversationId, ready, ensure, rotate };
+  return { conversationId, ready, ensure, rotate, setConversationId };
 }

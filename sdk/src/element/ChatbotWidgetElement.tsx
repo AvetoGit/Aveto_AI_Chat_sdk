@@ -22,6 +22,7 @@ const ATTRIBUTE_NAMES = [
   "welcome-message",
   "placeholder",
   "api-url",
+  "bot-id",
   "logo-url",
   "position",
   "theme",
@@ -299,6 +300,7 @@ export class ChatbotWidgetElement extends HTMLElementBase {
     setValue(config, "welcomeMessage", str("welcome-message"));
     setValue(config, "placeholder", str("placeholder"));
     setValue(config, "apiUrl", str("api-url"));
+    setValue(config, "botId", str("bot-id"));
     setValue(config, "logoUrl", str("logo-url"));
     setValue(config, "leadEncryptionPublicKey", str("lead-encryption-public-key"));
     setValue(config, "customCss", str("custom-css"));

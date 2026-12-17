@@ -19,6 +19,7 @@ import {
   parseDefaultSseEvent,
   type EventDispatchState,
 } from "./protocol";
+import { authCredentials, buildRequestHeaders, hasAuthConfig as authHasConfig } from "./http";
 
 const MAX_INLINE_ANALYTICS_LENGTH = 2000;
 
@@ -62,38 +63,12 @@ export function createRestAdapter({ config }: RestAdapterOptions): Required<Chat
   const auth = config.auth;
   const mapping = config.mapping;
 
-  const credentials = (): RequestCredentials => auth.credentials ?? "same-origin";
+  const credentials = (): RequestCredentials => authCredentials(auth);
 
-  const hasAuthConfig = (): boolean =>
-    Boolean(auth.token || auth.getToken || auth.headers);
+  const hasAuthConfig = (): boolean => authHasConfig(auth);
 
-  const buildHeaders = async (extra?: Record<string, string>): Promise<Record<string, string>> => {
-    const headers: Record<string, string> = { ...(extra ?? {}) };
-    if (typeof auth.headers === "function") {
-      try {
-        Object.assign(headers, await auth.headers());
-      } catch {
-        /* header provider failure is non-fatal; request proceeds without extra headers */
-      }
-    } else if (auth.headers) {
-      Object.assign(headers, auth.headers);
-    }
-    let token = auth.token;
-    if (auth.getToken) {
-      try {
-        const resolved = await auth.getToken();
-        if (resolved !== undefined && resolved !== null) token = resolved ?? token;
-      } catch {
-        /* fall back to static token if available */
-      }
-    }
-    if (token) {
-      const header = auth.header || "Authorization";
-      const scheme = auth.scheme === undefined ? "Bearer" : auth.scheme;
-      headers[header] = scheme ? `${scheme} ${token}` : token;
-    }
-    return headers;
-  };
+  const buildHeaders = async (extra?: Record<string, string>): Promise<Record<string, string>> =>
+    buildRequestHeaders(auth, extra);
 
   const postBeaconOrFetch = (url: string, body: string): void => {
     try {
