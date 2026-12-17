@@ -183,6 +183,88 @@ describe("Approach 1: declarative apiConfig", () => {
     });
   });
 
+  it("streams text/event-stream responses through the shared SSE protocol", async () => {
+    const sse = [
+      'data: {"type":"status","text":"Looking that up"}',
+      "",
+      'data: {"type":"token","text":"Hello"}',
+      "",
+      'data: {"type":"token","text":" world"}',
+      "",
+      'data: {"type":"suggestions","items":["Next topic"]}',
+      "",
+      'data: {"type":"done"}',
+      "",
+      "",
+    ].join("\n");
+    const encoder = new TextEncoder();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(sse));
+                controller.close();
+              },
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "text/event-stream; charset=utf-8" },
+            }
+          )
+      )
+    );
+    const statuses: string[] = [];
+    const suggestions: string[][] = [];
+    const { handlers, tokens, responses } = collectHandlers();
+    handlers.onStatus = (text) => statuses.push(text);
+    handlers.onSuggestions = (items) => suggestions.push(items);
+
+    const adapter = resolveAdapter(
+      resolveConfig({
+        apiConfig: {
+          url: "/api/chat-bot",
+          body: { messages: "{{messages}}" },
+        },
+      })
+    );
+    await expect(adapter.streamChat(request, handlers)).resolves.toBe("Hello world");
+    expect(tokens).toEqual(["Hello", " world"]);
+    expect(statuses).toEqual(["Looking that up"]);
+    expect(suggestions).toEqual([["Next topic"]]);
+    expect(responses).toEqual([
+      { message: "Hello world", conversationId: "conv-1", metadata: {} },
+    ]);
+  });
+
+  it("rejects empty SSE responses and surfaces protocol errors", async () => {
+    const sse = 'data: {"type":"error","message":"Model unavailable"}\n\n';
+    const encoder = new TextEncoder();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(sse));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: { "content-type": "text/event-stream" } }
+          )
+      )
+    );
+    const adapter = resolveAdapter(
+      resolveConfig({ apiConfig: { url: "/api/chat-bot" } })
+    );
+    await expect(adapter.streamChat(request, collectHandlers().handlers)).rejects.toThrow(
+      "Model unavailable"
+    );
+  });
+
   it("converts body and query to query parameters for GET requests", async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ answer: "From GET" }));
     vi.stubGlobal("fetch", fetchMock);

@@ -37,5 +37,7 @@ export interface ChatSession {
     ensure: () => Promise<string | null>;
     /** End the current conversation and start a new one. */
     rotate: () => Promise<string | null>;
+    /** Adopt a conversation id returned by a custom chat API. */
+    setConversationId: (id: string | null) => void;
 }
 export declare function useChatSession({ adapter, enabled, namespace, metadata, onStarted, onEnded, onError, }: ChatSessionOptions): ChatSession;

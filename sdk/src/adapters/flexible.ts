@@ -11,6 +11,11 @@ import type {
   StreamHandlers,
 } from "./types";
 import { authCredentials, buildRequestHeaders } from "./http";
+import {
+  dispatchStreamEvent,
+  parseDefaultSseEvent,
+  type EventDispatchState,
+} from "./protocol";
 
 export const DEFAULT_API_TIMEOUT_MS = 30000;
 
@@ -363,6 +368,58 @@ function extractErrorMessage(parsed: unknown, fallbackText: string): string {
   return text.trim().slice(0, 200);
 }
 
+function mapRequestError(error: unknown, abort: { didTimeout(): boolean }, timeoutMs: number): unknown {
+  if (abort.didTimeout()) {
+    return new Error(`API request timed out after ${timeoutMs}ms.`);
+  }
+  if ((error as { name?: string } | null)?.name === "AbortError") return error;
+  if (error instanceof TypeError) {
+    return new Error(
+      "Unable to reach the API. Check the API URL, network connection, and CORS configuration."
+    );
+  }
+  return error;
+}
+
+async function consumeSseResponse(
+  response: Response,
+  handlers: StreamHandlers
+): Promise<string> {
+  if (!response.body) throw new Error("API response had no body.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const state: EventDispatchState = { answer: "", finished: false };
+  let buffer = "";
+
+  const handleEvent = (rawEvent: string) => {
+    const data = rawEvent
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).replace(/^ /, ""))
+      .join("\n");
+    if (!data) return;
+    const event = parseDefaultSseEvent(data);
+    if (event) dispatchStreamEvent(event, handlers, state);
+  };
+
+  try {
+    while (!state.finished) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split(/\r?\n\r?\n/);
+      buffer = events.pop() ?? "";
+      for (const evt of events) handleEvent(evt);
+    }
+    if (!state.finished && buffer.trim()) handleEvent(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (!state.answer.trim()) throw new Error("Empty response from assistant");
+  return state.answer;
+}
+
 function mergeAuth(config: ResolvedChatbotConfig, api: ApiConfig): AuthConfig {
   return api.auth ? { ...config.auth, ...api.auth } : config.auth;
 }
@@ -412,50 +469,66 @@ function createApiConfigStreamChat(config: ResolvedChatbotConfig): ChatAdapter["
     const credentials = api.credentials ?? authCredentials(auth);
 
     const abort = createTimeoutSignal(signal, timeoutMs);
-    let response: Response;
-    let text: string;
     try {
-      response = await fetch(finalUrl, {
-        method,
-        headers,
-        ...(requestBody !== undefined && !bodyless ? { body: requestBody } : {}),
-        credentials,
-        signal: abort.signal,
-      });
-      text = await response.text();
-    } catch (error) {
-      if (abort.didTimeout()) {
-        throw new Error(`API request timed out after ${timeoutMs}ms.`);
+      let response: Response;
+      try {
+        response = await fetch(finalUrl, {
+          method,
+          headers,
+          ...(requestBody !== undefined && !bodyless ? { body: requestBody } : {}),
+          credentials,
+          signal: abort.signal,
+        });
+      } catch (error) {
+        throw mapRequestError(error, abort, timeoutMs);
       }
-      if ((error as { name?: string } | null)?.name === "AbortError") throw error;
-      if (error instanceof TypeError) {
-        throw new Error(
-          "Unable to reach the API. Check the API URL, network connection, and CORS configuration."
+
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+      if (!response.ok) {
+        const text = await response.text();
+        const parsed = parseResponseText(text, contentType);
+        const reason =
+          extractErrorMessage(parsed, text) || `API request failed with status ${response.status}`;
+        throw new ChatHttpError(response.status, reason);
+      }
+
+      if (contentType.includes("text/event-stream") && !bodyless) {
+        let answer: string;
+        try {
+          answer = await consumeSseResponse(response, handlers);
+        } catch (error) {
+          throw mapRequestError(error, abort, timeoutMs);
+        }
+        return finalizeResponse(
+          { message: answer, conversationId: request.conversationId ?? null, metadata: {} },
+          request,
+          handlers,
+          answer
         );
       }
-      throw error;
+
+      let text: string;
+      try {
+        text = await response.text();
+      } catch (error) {
+        throw mapRequestError(error, abort, timeoutMs);
+      }
+      const parsed = parseResponseText(text, contentType);
+      const context: ApiRequestContext = {
+        message,
+        conversationId: request.conversationId,
+        history: request.messages,
+        messages: request.uiMessages,
+        metadata: request.metadata,
+        botId,
+        request,
+        signal: signal ?? abort.signal,
+      };
+      const mapped = api.mapResponse ? await api.mapResponse(parsed, context) : parsed;
+      return finalizeResponse(normalizeApiResponse(mapped), request, handlers, "");
     } finally {
       abort.cleanup();
     }
-
-    const parsed = parseResponseText(text, response.headers.get("content-type") || "");
-    if (!response.ok) {
-      const reason = extractErrorMessage(parsed, text) || `API request failed with status ${response.status}`;
-      throw new ChatHttpError(response.status, reason);
-    }
-
-    const context: ApiRequestContext = {
-      message,
-      conversationId: request.conversationId,
-      history: request.messages,
-      messages: request.uiMessages,
-      metadata: request.metadata,
-      botId,
-      request,
-      signal: signal ?? abort.signal,
-    };
-    const mapped = api.mapResponse ? await api.mapResponse(parsed, context) : parsed;
-    return finalizeResponse(normalizeApiResponse(mapped), request, handlers, "");
   };
 }
 

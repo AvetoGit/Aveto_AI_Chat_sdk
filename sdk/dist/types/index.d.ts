@@ -8,6 +8,7 @@ import { encryptLeadPayload } from "./services/leadEncryption";
 import { isApprovedHttpsUrl, isApprovedLinkHref, isSafeMailto, isCourseUrl, courseLabelFor, APPROVED_BASE_DOMAIN } from "./services/approvedLinks";
 import { parseDefaultSseEvent, normalizeStreamEvent } from "./adapters/protocol";
 import { createRestAdapter } from "./adapters/rest";
+import { DEFAULT_API_TIMEOUT_MS, normalizeApiResponse, resolveApiTemplate } from "./adapters/flexible";
 import { resolveAdapter } from "./adapters/resolve";
 import { buildHistory, createMessage, storedMessageSequence } from "./services/chatbot.service";
 import { storedConversationId } from "./services/chatSession";
@@ -19,7 +20,7 @@ export type { EventParams } from "./services/analytics";
 export type { WidgetContextValue, WidgetEventDetailMap } from "./context/WidgetContext";
 export type { WidgetSnapshot, WidgetControllerOptions } from "./controller/WidgetController";
 export type { ChatMetadata, ChatSession, ChatSessionOptions } from "./services/chatSession";
-export { defineChatbotElement, init, destroy, destroyAll, open, close, toggle, updateConfig, getInstance, listInstances, CHATBOT_ELEMENT_TAG, ChatbotWidgetElement, WidgetController, DEFAULT_CONFIG, resolveConfig, updateResolvedConfig, deepMerge, WidgetContext, WidgetProvider, useWidget, widgetDomEventName, WIDGET_DOM_EVENT_PREFIX, encryptLeadPayload, isApprovedHttpsUrl, isApprovedLinkHref, isSafeMailto, isCourseUrl, courseLabelFor, APPROVED_BASE_DOMAIN, parseDefaultSseEvent, normalizeStreamEvent, createRestAdapter, resolveAdapter, buildHistory, createMessage, storedMessageSequence, storedConversationId, };
+export { defineChatbotElement, init, destroy, destroyAll, open, close, toggle, updateConfig, getInstance, listInstances, CHATBOT_ELEMENT_TAG, ChatbotWidgetElement, WidgetController, DEFAULT_CONFIG, resolveConfig, updateResolvedConfig, deepMerge, WidgetContext, WidgetProvider, useWidget, widgetDomEventName, WIDGET_DOM_EVENT_PREFIX, encryptLeadPayload, isApprovedHttpsUrl, isApprovedLinkHref, isSafeMailto, isCourseUrl, courseLabelFor, APPROVED_BASE_DOMAIN, parseDefaultSseEvent, normalizeStreamEvent, createRestAdapter, DEFAULT_API_TIMEOUT_MS, normalizeApiResponse, resolveApiTemplate, resolveAdapter, buildHistory, createMessage, storedMessageSequence, storedConversationId, };
 export type { InitWidgetOptions, ChatbotWidgetInstance };
 /**
  * Global `ChatbotWidget` API. When loaded via a script tag the IIFE bundle

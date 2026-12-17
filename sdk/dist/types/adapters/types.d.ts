@@ -1,4 +1,77 @@
+import type { AuthConfig } from "../config/types";
 import type { ClarifyPrompt, ConsentPrompt, CourseItem, LearningPath, PathStep } from "../services/parseSuggestions";
+/** Common normalized chatbot response returned by all API integration modes. */
+export interface ChatbotApiResponse {
+    /** Assistant reply text. */
+    message: string;
+    /** Conversation id returned by the API, when the API manages conversations. */
+    conversationId: string | null;
+    /** Arbitrary response metadata (never rendered directly by the widget). */
+    metadata: Record<string, unknown>;
+}
+/** Context passed to a built-in API config mapper. */
+export interface ApiRequestContext {
+    /** Latest visitor message. */
+    message: string;
+    /** Conversation id sent with the request, if any. */
+    conversationId?: string | null;
+    /** Conversation turns sent to the API. */
+    history: ChatTurn[];
+    /** Full UI message list. */
+    messages: ChatMessage[];
+    metadata?: unknown;
+    botId: string;
+    request: ChatRequest;
+    signal: AbortSignal;
+}
+export type ApiHeaders = Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>);
+/**
+ * Declarative HTTP API configuration (Approach 1). Supports any JSON HTTP API
+ * that allows browser requests (or a same-origin backend proxy). Never put
+ * permanent secrets in this object.
+ */
+export interface ApiConfig {
+    /** API URL. Absolute http(s) URL or same-origin path starting with `/`. */
+    url: string;
+    /** HTTP method (default `POST`). Supports GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS. */
+    method?: string;
+    /** Custom request headers. Values are template-resolved. */
+    headers?: ApiHeaders;
+    /** Auth configuration; falls back to the widget-level `auth` config. */
+    auth?: AuthConfig;
+    /**
+     * Dynamic request body. Strings support `{{message}}`, `{{conversationId}}`,
+     * `{{history}}`, `{{messages}}`, `{{metadata}}`, `{{botId}}` and dotted paths
+     * such as `{{metadata.page_url}}`.
+     */
+    body?: unknown;
+    /** Extra query parameters appended to the URL (also template-resolved). */
+    query?: unknown;
+    /** Per-request timeout in milliseconds (default 30000). */
+    timeoutMs?: number;
+    /** `fetch` credentials mode; overrides auth/config credentials. */
+    credentials?: RequestCredentials;
+    /** Map a raw API response into the common `ChatbotApiResponse` shape (or any normalized shape). */
+    mapResponse?: (data: unknown, context: ApiRequestContext) => unknown | Promise<unknown>;
+}
+/** Context passed as the second argument to an `apiHandler`. */
+export interface ApiHandlerContext {
+    message: string;
+    history: ChatTurn[];
+    messages: ChatMessage[];
+    conversationId?: string | null;
+    metadata?: unknown;
+    botId: string;
+    request: ChatRequest;
+    signal: AbortSignal;
+    handlers: StreamHandlers;
+}
+/**
+ * Custom async API handler (Approach 2). Return a string, a common response
+ * object `{ message, conversationId?, metadata? }` (or another supported shape),
+ * or stream through `context.handlers.onToken`.
+ */
+export type ApiHandler = (message: string, context: ApiHandlerContext) => unknown | Promise<unknown>;
 export type ChatRole = "user" | "assistant";
 export interface ChatMessage {
     id: string;
@@ -63,6 +136,8 @@ export interface StreamHandlers {
     onCourses?: (courses: CourseItem[]) => void;
     /** Signal to show the lead capture form. */
     onShowLeadForm?: () => void;
+    /** Receives the normalized common response from custom API integrations. */
+    onResponse?: (response: ChatbotApiResponse) => void;
 }
 export interface LeadPayload {
     fullname: string;

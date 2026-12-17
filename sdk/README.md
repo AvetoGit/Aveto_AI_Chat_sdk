@@ -390,8 +390,11 @@ interface ChatbotApiResponse {
 
 **Approach 1 — declarative `apiConfig` (direct HTTP API)**
 
-Best for browser-accessible JSON APIs or your own same-origin proxy. No separate backend wrapper
-code is required.
+Best for browser-accessible JSON/SSE APIs or your own same-origin proxy. No separate backend
+wrapper code is required. Responses with `Content-Type: text/event-stream` are parsed using the
+built-in SSE protocol (`status`, `token`, `suggestions`, `clarify`, `consent`, `path`, `courses`,
+`show_lead_form`, `error`, `done`) and streamed to the UI; JSON responses are normalized or passed
+through `mapResponse`.
 
 ```js
 ChatbotWidget.init({
@@ -639,7 +642,7 @@ etc.) plus runtime helpers: `init`, `destroy`, `destroyAll`, `open`, `close`, `t
   widget styles/icons (~831 KB raw / ~277 KB gzip).
 - `onMessage`/custom adapters are responsible for their own request formatting, error handling,
   and streaming semantics; return a non-empty string or emit tokens via `handlers.onToken`.
-  `apiConfig` and `apiHandler` handle JSON request/response normalization, timeout/abort, HTTP
+  `apiConfig` and `apiHandler` handle JSON/SSE response normalization, timeout/abort, HTTP
   errors and conversation-id propagation for you.
 - Direct `apiConfig`/`apiHandler` requests are subject to browser CORS; use the backend proxy
   approach for confidential credentials or upstream APIs that do not allow browser access.

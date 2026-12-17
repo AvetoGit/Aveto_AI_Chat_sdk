@@ -1,4 +1,4 @@
-import type { ChatAdapterPartial, MessageHandler, RestMapping } from "../adapters/types";
+import type { ApiConfig, ApiHandler, ChatAdapterPartial, MessageHandler, RestMapping } from "../adapters/types";
 export type WidgetPosition = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 export type ThemeMode = "light" | "dark" | "auto";
 /** Theme color tokens, each mapped to a `--mento-*` CSS variable. */
@@ -253,6 +253,12 @@ export interface ChatbotWidgetConfig {
     placeholder?: string;
     /** Shortcut for `endpoints.chat` (e.g. `https://api.example.com/chat`). */
     apiUrl?: string;
+    /** Identifier exposed to API templates as `{{botId}}` (falls back to `id`). */
+    botId?: string;
+    /** Built-in HTTP API integration (Approach 1). */
+    apiConfig?: ApiConfig;
+    /** Custom async API handler integration (Approach 2). */
+    apiHandler?: ApiHandler;
     /** Logo image URL/data URL (shortcut for `branding.logoUrl`). */
     logoUrl?: string;
     endpoints?: EndpointsConfig;
@@ -366,6 +372,9 @@ export interface ResolvedChatbotConfig {
     subtitle: string;
     welcomeMessage: string;
     placeholder: string;
+    botId?: string;
+    apiConfig?: ApiConfig;
+    apiHandler?: ApiHandler;
     endpoints: Required<EndpointsConfig>;
     auth: AuthConfig;
     theme: ResolvedThemeConfig;
