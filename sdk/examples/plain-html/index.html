@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plain HTML / JavaScript Example</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        background: #f4f6fb;
+        color: #1f2937;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 48px 24px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+      button {
+        margin: 4px 8px 4px 0;
+        padding: 8px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #0f766e;
+        color: #0f766e;
+      }
+      pre {
+        background: #0f172a;
+        color: #d1fae5;
+        padding: 16px;
+        border-radius: 8px;
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <h1>Plain HTML + JavaScript</h1>
+        <p>
+          This page loads the built IIFE bundle (<code>dist/chatbot-widget.iife.js</code>) with a
+          script tag and initializes the widget through <code>ChatbotWidget.init()</code>. Start the
+          mock backend first:
+          <code>node ../mock-backend.mjs</code>.
+        </p>
+        <div>
+          <button id="open-btn" type="button">Open</button>
+          <button id="close-btn" type="button">Close</button>
+          <button id="toggle-btn" type="button">Toggle</button>
+          <button id="update-btn" type="button">Update Config</button>
+          <button id="destroy-btn" type="button">Destroy</button>
+        </div>
+        <h2>Event log</h2>
+        <pre id="log">Loading SDK...</pre>
+      </div>
+    </main>
+
+    <div id="chatbot-container"></div>
+
+    <!-- The built SDK bundle exposes window.ChatbotWidget (React runtime included). -->
+    <script src="../../dist/chatbot-widget.iife.js"></script>
+    <script>
+      (function () {
+        const logEl = document.getElementById("log");
+        const lines = [];
+        function log(message, detail) {
+          const suffix = detail ? ` ${JSON.stringify(detail)}` : "";
+          lines.unshift(`[${new Date().toLocaleTimeString()}] ${message}${suffix}`);
+          logEl.textContent = lines.slice(0, 40).join("\n");
+        }
+
+        if (!window.ChatbotWidget) {
+          logEl.textContent = "SDK failed to load. Make sure dist/chatbot-widget.iife.js exists.";
+          return;
+        }
+
+        const params = new URLSearchParams(location.search);
+        const apiBase = (params.get("api") || "http://localhost:8787").replace(/\/$/, "");
+        const endpoints = {
+          chat: `${apiBase}/api/chat-bot`,
+          session: `${apiBase}/api/session`,
+          lead: `${apiBase}/api/lead`,
+          feedback: `${apiBase}/api/feedback`,
+          analytics: `${apiBase}/api/events`,
+          linkClick: `${apiBase}/api/link-click`,
+        };
+
+        const widget = window.ChatbotWidget.init({
+          container: "#chatbot-container",
+          config: {
+            id: "plain-html-demo",
+            title: "Mento Demo",
+            subtitle: "Demo Assistant · Online",
+            welcomeMessage: "Hello from the plain HTML example! Ask me about leadership training.",
+            placeholder: "Ask a question...",
+            position: "bottom-right",
+            endpoints,
+            theme: {
+              mode: "light",
+              colors: {
+                primary: "#0f766e",
+                primaryHover: "#0b5f59",
+                userBubble: "#0f766e",
+              },
+              cssVariables: {
+                "--mento-radius": "12px",
+              },
+            },
+            branding: {
+              organization: "Demo Organization",
+              brandName: "Mento Demo",
+              logoText: "D",
+            },
+            analytics: {
+              enabled: true,
+              onEvent: (eventName, eventParams) => log(`analytics: ${eventName}`, eventParams),
+            },
+            events: {
+              onOpen: (detail) => log("widget opened", detail),
+              onClose: (detail) => log("widget closed", detail),
+              onMessageSent: (detail) => log("message sent", { content: detail.message.content, via: detail.via }),
+              onMessageReceived: (detail) => log("message received", { content: detail.message.content }),
+              onConversationStarted: (detail) => log("conversation started", detail),
+              onError: (detail) => log("error", { message: detail.message, source: detail.source }),
+            },
+          },
+        });
+
+        window.demoWidget = widget;
+        log("SDK loaded and widget initialized", { instanceId: widget.id });
+
+        // DOM CustomEvents bubble from the host element, so they can be observed on any ancestor.
+        document.addEventListener("chatbot:open", () => log("DOM event: chatbot:open"));
+        document.addEventListener("chatbot:close", () => log("DOM event: chatbot:close"));
+
+        document.getElementById("open-btn").addEventListener("click", () => widget.open());
+        document.getElementById("close-btn").addEventListener("click", () => widget.close());
+        document.getElementById("toggle-btn").addEventListener("click", () => widget.toggle());
+        document.getElementById("update-btn").addEventListener("click", () => {
+          widget.updateConfig({
+            position: "top-left",
+            title: "Updated Demo",
+            branding: { brandName: "Updated Demo" },
+            theme: { mode: "dark", colors: { primary: "#f97316", primaryHover: "#ea580c" } },
+            dimensions: { width: 520 },
+          });
+          log("config updated: top-left, dark theme, orange primary");
+        });
+        document.getElementById("destroy-btn").addEventListener("click", () => {
+          widget.destroy();
+          log("widget destroyed");
+          for (const id of ["open-btn", "close-btn", "toggle-btn", "update-btn", "destroy-btn"]) {
+            document.getElementById(id).disabled = true;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<main class="page">
+  <section class="card">
+    <h1>Angular Example</h1>
+    <p>
+      Imports <code>init</code> and the typed <code>ChatbotWidgetConfig</code> from
+      <code>chatbot-widget-sdk</code> and mounts the widget into an Angular view container. The host app
+      only depends on Angular; the SDK bundles its own React runtime. Start the mock backend first:
+      <code>node ../mock-backend.mjs</code>.
+    </p>
+    <div class="actions">
+      <button type="button" (click)="openWidget()">Open</button>
+      <button type="button" (click)="closeWidget()">Close</button>
+      <button type="button" (click)="toggleWidget()">Toggle</button>
+      <button type="button" (click)="updateTheme()">Update Config</button>
+      <button type="button" (click)="destroyWidget()">Destroy</button>
+    </div>
+    <h2>Event log</h2>
+    <pre>{{ logs().join("\n") || "Interact with the widget to see events." }}</pre>
+  </section>
+  <div #widgetContainer></div>
+</main>

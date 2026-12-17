@@ -1,0 +1,69 @@
+{
+  "name": "chatbot-widget-sdk",
+  "version": "1.0.0",
+  "description": "Framework-independent embeddable chatbot widget SDK built on React and Web Components (Shadow DOM).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "main": "./dist/chatbot-widget.es.js",
+  "module": "./dist/chatbot-widget.es.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/chatbot-widget.es.js",
+      "default": "./dist/chatbot-widget.es.js"
+    },
+    "./react": {
+      "types": "./dist/types/react.d.ts",
+      "import": "./dist/react.es.js",
+      "default": "./dist/react.es.js"
+    },
+    "./dist/chatbot-widget.iife.js": "./dist/chatbot-widget.iife.js",
+    "./dist/chatbot-widget.es.js": "./dist/chatbot-widget.es.js",
+    "./dist/react.es.js": "./dist/react.es.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "./dist/chatbot-widget.iife.js",
+    "./dist/chatbot-widget.es.js",
+    "./dist/react.es.js"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate-assets.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run generate && npm run build:bundle && npm run build:types",
+    "build:bundle": "vite build && vite build --config vite.react.config.ts",
+    "build:types": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "emoji-picker-react": "^5.1.4",
+    "jsdom": "^25.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-icons": "^5.7.0",
+    "typescript": "^5.4.0",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.8"
+  }
+}

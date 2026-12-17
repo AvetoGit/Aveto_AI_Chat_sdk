@@ -1,0 +1,1819 @@
+:host {
+  all: initial;
+  line-height: 1.5;
+  --mento-primary: #812339;
+  --mento-primary-hover: #6f1c30;
+  --mento-background: #ffffff;
+  --mento-assistant-bubble: #F3F4F7;
+  --mento-user-bubble: #F3E9ED;
+  --mento-text-primary: #000000;
+  --mento-text-secondary: #6e747e;
+  --mento-border: #E8E8E8;
+  --mento-success: #22C55E;
+  --mento-welcome-bg: #DDF5E7;
+  --mento-welcome-text: #16834D;
+  --mento-input-bg: #F3F3F3;
+  --mento-link-secondary: #1D2A72;
+  --mento-font-family: var(--font-source-sans-3, "Source Sans 3", "Segoe UI", Arial, sans-serif);
+  --mento-widget-width: 700px;
+  --mento-widget-height: 790px;
+  --mento-widget-compact-width: 400px;
+  --mento-widget-compact-height: 790px;
+  --mento-launcher-offset: 20px;
+  --mento-z-index: 10000;
+}
+
+/* Scoped resets mirroring the host app's globals.css so the widget renders
+   identically inside a Shadow DOM (where host page rules no longer apply). */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+input,
+textarea {
+  font-family: inherit;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mento-floating-window {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 700px;
+  height: 400px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 105px);
+  z-index: var(--mento-z-index);
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 18px;
+  overflow: hidden;
+  animation: mento-fade 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  /* box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.3), 0 4px 12px -2px rgba(15, 23, 42, 0.3); */
+  box-shadow: 0 15px 25px -5px rgba(15, 23, 42, 0.25);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+
+}
+
+
+@keyframes mento-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mento-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--mento-background);
+  font-family: var(--mento-font-family);
+  color: var(--mento-text-primary);
+  overflow: hidden;
+}
+
+.mento-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  height: 60px;
+  background: var(--mento-primary);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.mento-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mento-logo {
+  width: 42px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--mento-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.mento-logo,
+.mento-avatar {
+  overflow: hidden;
+}
+
+.mento-brand-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.mento-brand-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mento-brand-subtitle {
+  font-size: 12px;
+}
+
+.mento-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.mento-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mento-success);
+}
+
+.mento-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mento-icon-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+.mento-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.mento-icon-btn:hover { 
+  background: rgba(124, 96, 96, 0.85);
+  border-radius: 50%;
+
+}
+
+.mento-emoji-btn {
+  background: none;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+
+}
+.mento-emoji-btn:hover{
+  background: var(--mento-primary);
+  border-radius: 50%;
+  color: var(--mento-background);
+}
+.mento-emoji-btn:hover svg {
+  color: #fff !important;
+}
+
+
+.mento-emoji-btn.is-listening {
+  animation: mento-mic-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes mento-mic-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.mento-attachment-row {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.mento-attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #333;
+}
+
+.mento-attachment-name {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.mento-attachment-size {
+  color: #737373;
+}
+
+.mento-attachment-chip button {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: #555;
+}
+
+.mento-attachment-chip button:hover {
+  color: #111;
+}
+
+.mento-more-wrap { position: relative; display: inline-block; }
+.mento-more-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  min-width: 200px;
+  z-index: 1000;
+  overflow: hidden;
+  animation: mento-menu-in 0.15s ease;
+}
+.mento-more-item {
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mento-more-item:hover { background: #f5f5f5; }
+@keyframes mento-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mento-welcome {
+  padding: 9px 14px;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.mento-welcome-heading {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.mento-welcome-desc {
+  font-size: 12px;
+  color: var(--mento-text-secondary);
+  margin-bottom: 6px;
+}
+
+.mento-welcome-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mento-welcome-badge {
+  background: var(--mento-welcome-bg);
+  color: var(--mento-welcome-text);
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.mento-welcome-adjacent {
+  color: var(--mento-text-secondary);
+  font-size: 11px;
+}
+
+.mento-window {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  -ms-overflow-style: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #fff;
+}
+
+.mento-window-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mento-scroll-bottom {
+  position: absolute;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color:var(--mento-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  z-index: 5;
+  animation: mento-scroll-pop 0.2s ease;
+}
+
+@keyframes mento-scroll-pop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+.mento-window::-webkit-scrollbar {
+  width: 1px;
+}
+
+.mento-window::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mento-window::-webkit-scrollbar-thumb {
+  background: rgba(0,0,0,0.3);
+  border-radius: 2px;
+}
+
+.mento-window::-webkit-scrollbar-button { display: none; }
+
+
+.mento-msg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: flex-start;
+  width: 100%;
+
+}
+
+.mento-msg-row--user {
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+.mento-msg-row--bot {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.mento-msg-bot-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 90%;
+}
+
+.mento-msg-user-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  flex-direction: row-reverse;
+  max-width: 90%;
+}
+
+.mento-msg-bubble {
+  display: flex;
+  flex-direction: column;
+  gap:10px;
+  width:100%;
+}
+
+.mento-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #737373;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.mento-msg-row--user .mento-msg-meta {
+  margin-left: auto;
+  text-align: right;
+}
+
+.mento-msg-row--bot .mento-msg-meta {
+  margin-left: 39px;
+}
+
+.mento-msg-sender {
+  font-weight: 500;
+  color: #000;
+  font-size: 12px;
+}
+
+.mento-msg-time {
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.mento-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--mento-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.mento-bubble {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.mento-bubble--assistant {
+  background: var(--mento-assistant-bubble);
+  color: var(--mento-text-primary);
+}
+
+.mento-bubble--user {
+  background: var(--mento-user-bubble);
+  color: var(--mento-text-primary);
+  max-width: 100%;
+}
+
+.mento-typing {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.mento-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #929292;
+  animation: mento-bounce 1.2s infinite;
+}
+
+.mento-typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.mento-typing span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes mento-bounce {
+
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-5px);
+  }
+}
+
+.mento-topics {
+  padding: 8px 14px;
+  border-top: 1px solid var(--mento-border);
+  flex-shrink: 0;
+}
+
+.mento-topics-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.mento-topics-heading {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mento-topics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mento-bubble { max-width: 100%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; min-width: 0; }
+.mento-bubble--assistant { background: var(--mento-assistant-bubble); color: var(--mento-text-primary); width: fit-content; max-width: 100%; }
+.mento-bubble--user { background: var(--mento-user-bubble); color: var(--mento-text-primary); max-width: 100%; }
+.mento-typing { display: flex; gap: 5px; align-items: center; }
+.mento-typing span { width: 7px; height: 7px; border-radius: 50%; background: #929292; animation: mento-bounce 1.2s infinite; }
+.mento-typing span:nth-child(2) { animation-delay: 0.2s; }
+.mento-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes mento-bounce { 0%,80%,100% { transform: translateY(0);} 40% { transform: translateY(-5px);} }
+.mento-typing-status { font-size: 12px; color: #6b6b6b; margin-left: 4px; font-style: italic; }
+
+.mento-user-text { white-space: pre-wrap; }
+.mento-markdown > :first-child { margin-top: 0; }
+.mento-markdown > :last-child { margin-bottom: 0; }
+.mento-markdown p { margin: 0 0 8px; }
+.mento-markdown ul, .mento-markdown ol { margin: 0 0 8px; padding-left: 18px; }
+.mento-markdown ul ul, .mento-markdown ol ul, .mento-markdown ul ol { margin: 2px 0 0; }
+.mento-markdown li { margin: 0 0 4px; }
+.mento-markdown a { color: var(--mento-link-secondary); text-decoration: underline;font-weight: 600; }
+.mento-markdown code { background: rgba(0, 0, 0, 0.06); padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+
+.mento-md-table-wrap {
+  margin: 0 0 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--mento-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.mento-md-table {
+  width: 100%;
+  min-width: 280px;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mento-md-table th,
+.mento-md-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #eee;
+  overflow-wrap: anywhere;
+}
+
+.mento-md-table th {
+  background: #f7f4f5;
+  font-weight: 600;
+  color: var(--mento-text-primary);
+  white-space: nowrap;
+}
+
+.mento-md-table tr:last-child td {
+  border-bottom: none;
+}
+
+.mento-md-table td:first-child,
+.mento-md-table th:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mento-course-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 2px 0;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid #e2d0d6;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--mento-primary);
+  text-decoration: none !important;
+  vertical-align: middle;
+  line-height: 1.25;
+  box-shadow: 0 1px 2px rgba(129, 35, 57, 0.06);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mento-course-chip:hover {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+}
+
+.mento-course-chip-badge {
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--mento-link-secondary);
+  border-radius: 999px;
+  padding: 3px 6px;
+}
+
+.mento-course-chip-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mento-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.mento-course-chip-arrow {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--mento-primary);
+  opacity: 0.8;
+}
+
+.mento-markdown li .mento-course-chip,
+.mento-markdown p .mento-course-chip {
+  margin-right: 4px;
+}
+
+.mento-topic-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--mento-border);
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: #30343B;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.mento-topic-card:hover {
+  background: #f9f9f9;
+  border-color: var(--mento-primary);
+}
+
+.mento-topic-title {
+  flex: 1;
+  text-align: left;
+}
+
+.mento-composer {
+  padding: 8px 14px 10px 45px;
+  flex-shrink: 0;
+}
+
+.mento-composer-info {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mento-text-secondary);
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+
+.mento-input-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  min-height: 46px;
+  padding-left: 8px;
+  padding-right: 8px;
+  gap: 8px;
+  background: var(--mento-input-bg);
+  width: 100%;
+  border-radius: 28px;
+}
+
+.mento-bubble-content {
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mento-input-wrap .mento-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: var(--mento-text-primary);
+  background: var(--mento-input-bg);
+  border-radius: 14px;
+  padding: 12px 12px;
+  resize: none;
+  overflow-y: auto;
+  max-height: 120px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(0,0,0,0.3) transparent;
+  -ms-overflow-style: none;
+
+}
+.mento-input-wrap .mento-input::-webkit-scrollbar { width: 6px; background: transparent; }
+.mento-input-wrap .mento-input::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.3); border-radius: 3px; border: none; }
+.mento-input-wrap .mento-input::-webkit-scrollbar-button { display: none; }
+
+.mento-input-wrap .mento-input:focus {
+  outline:none;
+}
+
+.mento-input::placeholder {
+  color: #929292;
+}
+
+.mento-send-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mento-primary);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mento-background);
+  padding: 2px 2px 0 0;
+}
+
+.mento-send-btn svg {
+  color: inherit;
+}
+
+.mento-input:not(:placeholder-shown)~.mento-send-btn {
+  color: var(--mento-background);
+  background-color: var(--mento-primary);
+}
+
+.mento-send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mento-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px;
+  color: var(--mento-text-secondary);
+  font-size: 11px;
+  border-top: 1px solid var(--mento-border);
+  flex-shrink: 0;
+}
+
+.mento-launcher {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--mento-z-index);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:0 4px 12px var(--mento-primary);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+.mento-launcher img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  display: block;
+}
+
+.mento-launcher:hover img {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+}
+
+.mento-launcher-tooltip {
+  position: fixed;
+  right: 20px;
+  bottom: 90px;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--mento-font-family);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  border: 1px solid #e8e8e8;
+  z-index: calc(var(--mento-z-index) + 1);
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* One-time "Need help?" nudge above the launcher --------------------- */
+.mento-help-tip {
+  position: fixed;
+  right: 24px;
+  bottom: 92px;
+  z-index: calc(var(--mento-z-index) + 1);
+  box-sizing: border-box;
+  width: 250px;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 12px 28px -8px var(--mento-primary);
+  font-family: var(--mento-font-family);
+  animation: mento-fade 0.2s ease;
+}
+
+.mento-help-tip-title {
+  margin: 0 22px 6px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: black;
+}
+
+.mento-help-tip-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: black;
+}
+
+.mento-help-tip-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 4px;
+  line-height: 0;
+  border-radius: 6px;
+  color: black;
+  cursor: pointer;
+}
+
+.mento-help-tip-close:hover {
+  color: black;
+}
+
+.mento-tip.mento-tip--link .badge-link-tooltip{
+  text-wrap: wrap ;
+  max-width: 300px;
+}
+
+.mento-msg-row--bot-typing {
+  padding: 10px 12px;
+}
+
+@media (max-width: 768px) {
+  .mento-floating-window {
+    right: 8px;
+    bottom: 70px;
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 90px);
+  }
+  .mento-header-actions .icon-not-display{
+    display: none;
+  }
+}
+
+.mento-lead-back {
+  background: none;
+  border: none;
+  color: var(--mento-primary);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.mento-msg-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 88%;
+  min-width: 0;
+}
+
+.mento-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.mento-suggestions-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mento-text-secondary);
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mento-suggestions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mento-suggestion-chip {
+  appearance: none;
+  border: 1px solid #e2d0d6;
+  background: #fff;
+  color: var(--mento-primary);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  max-width: 100%;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mento-suggestion-chip:hover:not(:disabled) {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+}
+
+.mento-suggestion-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Answer feedback --------------------------------------------------- */
+.mento-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 2px;
+}
+
+.mento-feedback-question {
+  font-size: 12px;
+  color: var(--mento-text-secondary);
+}
+
+.mento-feedback-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mento-feedback-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #e2d0d6;
+  background: #fff;
+  color: var(--mento-primary);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mento-feedback-btn:hover:not(:disabled) {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+}
+
+.mento-feedback-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mento-feedback-thanks {
+  font-size: 11px;
+  color: var(--mento-text-secondary);
+}
+
+.mento-feedback-error {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+  color: #b42318;
+}
+
+.mento-feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.mento-feedback-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--mento-text-primary);
+  background: #fff;
+  border: 1px solid #e2d0d6;
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 44px;
+  resize: vertical;
+}
+
+.mento-feedback-input:focus {
+  outline: 2px solid var(--mento-primary);
+  outline-offset: 1px;
+}
+
+.mento-feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mento-feedback-send {
+  appearance: none;
+  border: none;
+  background: var(--mento-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mento-feedback-send:hover:not(:disabled) {
+  background: var(--mento-primary-hover);
+}
+
+.mento-feedback-skip {
+  appearance: none;
+  border: 1px solid var(--mento-primary);
+  background: #fff;
+  color: var(--mento-text-primary);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mento-feedback-send:disabled,
+.mento-feedback-skip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mento-clarify {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e2d0d6;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.mento-clarify--answered {
+  opacity: 0.92;
+}
+
+.mento-clarify-option--selected {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+  color: var(--mento-primary);
+  font-weight: 600;
+}
+
+.mento-clarify-skip--selected {
+  color: var(--mento-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mento-clarify-question {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mento-text-primary);
+  line-height: 1.4;
+}
+
+.mento-clarify-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mento-clarify-option {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e8e8e8;
+  background: #fafafa;
+  color: var(--mento-text-primary);
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mento-clarify-option:hover:not(:disabled) {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+  color: var(--mento-primary);
+}
+
+.mento-clarify-option--other {
+  color: var(--mento-text-secondary);
+  font-style: italic;
+}
+
+.mento-clarify-option--editing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #fff;
+  border-color: var(--mento-primary);
+  cursor: default;
+}
+
+.mento-clarify-option--editing input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--mento-text-primary);
+  padding: 2px 0;
+}
+
+.mento-clarify-option--editing button[type="submit"] {
+  border: none;
+  border-radius: 8px;
+  background: var(--mento-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mento-clarify-option--editing button[type="submit"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mento-clarify-cancel {
+  border: none;
+  background: transparent;
+  color: var(--mento-text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 4px 2px;
+  flex-shrink: 0;
+}
+
+.mento-clarify-option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mento-clarify-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+  border-top: 1px dashed var(--mento-border);
+  margin-top: 2px;
+}
+
+.mento-clarify-skip {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--mento-text-secondary);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+
+.mento-clarify-skip:hover:not(:disabled) {
+  color: var(--mento-primary);
+}
+
+.mento-clarify-skip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mento-consent.mento-clarify {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  gap: 6px;
+}
+
+.mento-consent-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mento-consent .mento-consent-option {
+  width: auto;
+  flex: 0 0 auto;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #e2d0d6;
+  background: #fff;
+  color: var(--mento-primary);
+}
+
+.mento-consent .mento-consent-option:hover:not(:disabled) {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+  color: var(--mento-primary);
+}
+
+.mento-consent .mento-consent-option--yes {
+  background: var(--mento-primary);
+  border-color: var(--mento-primary);
+  color: #fff;
+}
+
+.mento-consent .mento-consent-option--yes:hover:not(:disabled) {
+  background: var(--mento-primary);
+  border-color: var(--mento-primary);
+  color: #fff;
+  filter: brightness(0.95);
+}
+
+.mento-consent .mento-consent-option.mento-clarify-option--selected {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+  color: var(--mento-primary);
+}
+
+.mento-consent .mento-consent-option--yes.mento-clarify-option--selected {
+  background: var(--mento-primary);
+  color: #fff;
+}
+
+.mento-path {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.mento-path-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mento-primary);
+}
+
+.mento-path-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mento-text-primary);
+  line-height: 1.3;
+}
+
+.mento-path-summary {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--mento-text-secondary);
+  line-height: 1.4;
+}
+
+.mento-path-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mento-path-step {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.mento-path-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 22px;
+}
+
+.mento-path-step-index {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mento-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mento-path-connector {
+  width: 2px;
+  flex: 1;
+  min-height: 12px;
+  margin: 4px 0 2px;
+  background: #e2d0d6;
+  border-radius: 2px;
+}
+
+.mento-path-step-body {
+  min-width: 0;
+  flex: 1;
+  padding-bottom: 10px;
+}
+
+.mento-path-step-title {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mento-link-secondary);
+  text-decoration: underline;
+  line-height: 1.35;
+}
+
+a.mento-path-step-title:hover {
+  text-decoration: underline;
+}
+
+.mento-path-step-blurb {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--mento-text-secondary);
+  line-height: 1.4;
+}
+
+.mento-path-alts {
+  border-top: 1px dashed var(--mento-border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mento-path-alts-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mento-text-secondary);
+}
+
+.mento-path-alt {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fafafa;
+  border: 1px solid #efefef;
+}
+
+.mento-course-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.mento-course-panel-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mento-primary);
+}
+
+.mento-course-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mento-text-primary);
+}
+
+.mento-course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mento-course-card {
+  background: #fafafa;
+  border: 1px solid #EAEAEA;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.mento-course-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #202124;
+  margin-bottom: 4px;
+}
+
+.mento-course-name--link {
+  color: var(--mento-link-secondary);
+  text-decoration: underline;
+  display: inline-block;
+}
+
+.mento-course-name--link:hover {
+  text-decoration: underline;
+}
+
+.mento-course-desc {
+  font-size: 12px;
+  color: #666666;
+  line-height: 1.4;
+}
+
+.mento-topics-grid-wrap {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+  opacity: 0;
+}
+
+.mento-topics-grid-wrap--open {
+  max-height: 400px;
+  opacity: 1;
+}
+
+.mento-popup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 10;
+}
+
+.mento-popup__card {
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.mento-popup__card button {
+  margin-top: 8px;
+  padding: 4px 16px;
+  background: #812339;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mento-tooltip.MuiTooltip-tooltip {
+  font-size: 12px;
+  font-family: var(--mento-font-family);
+  background-color: #FFFFFF;
+  color: #000000;
+  border-radius: 6px;
+  padding: 6px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 2147483647;
+}
+
+/* In-window CSS tooltip (renders inside .mento-floating-window) */
+.mento-tip { position: relative; display: inline-flex; }
+.mento-tip-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--mento-font-family);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  z-index: 50;
+ 
+}
+
+.mento-tip:hover .mento-tip-bubble { opacity: 1; transform: translateY(0); overflow: visible; }
+.mento-tip-bubble::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 10px;
+  border-width: 0 4px 4px 4px;
+  border-style: solid;
+  border-color: transparent transparent #FFFFFF transparent;
+  overflow: visible;
+}
+.mento-tip--send .mento-tip-bubble { top: auto; bottom: calc(100% + 8px); right: 0; }
+.mento-tip--send .mento-tip-bubble::after { top: auto; bottom: -4px; border-width: 4px 4px 0 4px; border-color: #FFFFFF transparent transparent transparent; }
+.mento-container, .mento-container *, .mento-lead-form, .mento-lead-form *, .mento-toast, .mento-toast * { font-family: var(--mento-font-family); }
+
+.EmojiPickerReact .epr-search-container { padding: 8px; background-color: #F3F3F3;}
+.EmojiPickerReact .epr-search { border-radius: 8px; }
+
+.mento-floating-window {
+    width: 400px;
+    transition: width 0.3s ease, height 0.3s ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.mento-floating-window.mento-floating-window--max {
+    width: var(--mento-widget-width);
+    height: var(--mento-widget-height);
+}
+
+.mento-floating-window.mento-floating-window--min {
+    width: var(--mento-widget-compact-width);
+    height: var(--mento-widget-compact-height);
+}
+.mento-lead-row{
+    flex-direction: row;
+}
+.mento-input-wrap.is-multiline .mento-input {
+  flex-basis: 100%;
+}
+.mento-input-wrap.is-multiline {
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  
+}
+.mento-input-container{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.mento-welcome-avatar {
+  width: 42px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--mento-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.mento-welcome-screen {
+  display: flex;
+  flex-direction: column;
+  gap:5px;
+}
+.mento-welcome-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mento-text-primary);
+  margin: 0;
+}
+.mento-welcome-intro {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mento-text-primary);
+  margin: 0;
+}
+.mento-welcome-explore {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mento-text-primary);
+  margin: 4px 0 0;
+}
+.mento-welcome-starters-label {
+  font-size: 12px;
+  color: var(--mento-text-secondary);
+}
+.mento-welcome-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mento-welcome-card {
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--mento-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--mento-text-primary);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.mento-welcome-card:hover:not(:disabled) {
+  background: var(--mento-user-bubble);
+  border-color: var(--mento-primary);
+}
+.mento-welcome-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Shadow DOM host positioning and theme variants                      */
+/* ------------------------------------------------------------------ */
+
+:host([data-position="bottom-right"]) .mento-floating-window,
+:host([data-position="bottom-right"]) .mento-launcher {
+  right: var(--mento-launcher-offset);
+  left: auto;
+  bottom: var(--mento-launcher-offset);
+  top: auto;
+}
+
+:host([data-position="bottom-left"]) .mento-floating-window,
+:host([data-position="bottom-left"]) .mento-launcher {
+  left: var(--mento-launcher-offset);
+  right: auto;
+  bottom: var(--mento-launcher-offset);
+  top: auto;
+}
+
+:host([data-position="top-right"]) .mento-floating-window,
+:host([data-position="top-right"]) .mento-launcher {
+  right: var(--mento-launcher-offset);
+  left: auto;
+  top: var(--mento-launcher-offset);
+  bottom: auto;
+}
+
+:host([data-position="top-left"]) .mento-floating-window,
+:host([data-position="top-left"]) .mento-launcher {
+  left: var(--mento-launcher-offset);
+  right: auto;
+  top: var(--mento-launcher-offset);
+  bottom: auto;
+}
+
+:host([data-position="bottom-left"]) .mento-launcher-tooltip,
+:host([data-position="bottom-left"]) .mento-help-tip {
+  left: 24px;
+  right: auto;
+}
+
+:host([data-position="top-right"]) .mento-launcher-tooltip {
+  top: 90px;
+  bottom: auto;
+  right: var(--mento-launcher-offset);
+}
+
+:host([data-position="top-left"]) .mento-launcher-tooltip {
+  top: 90px;
+  bottom: auto;
+  left: var(--mento-launcher-offset);
+  right: auto;
+}
+
+:host([data-position="top-left"]) .mento-help-tip {
+  top: 92px;
+  bottom: auto;
+  left: 24px;
+  right: auto;
+}
+
+:host([data-position="top-right"]) .mento-help-tip {
+  top: 92px;
+  bottom: auto;
+  right: 24px;
+}
+
+.mento-launcher-tooltip,
+.mento-help-tip {
+  font-family: var(--mento-font-family);
+}
+
+/* Dark theme defaults. `theme.colors` / `cssVariables` can override any of these. */
+:host([data-theme-mode="dark"]) {
+  --mento-background: #171a21;
+  --mento-assistant-bubble: #252b36;
+  --mento-user-bubble: #3a2530;
+  --mento-text-primary: #f2f4f8;
+  --mento-text-secondary: #a9b1bf;
+  --mento-border: #333b48;
+  --mento-input-bg: #232833;
+  --mento-welcome-bg: #17392a;
+  --mento-welcome-text: #7fe3ae;
+  --mento-link-secondary: #9fb0ff;
+}
+
+:host([data-theme-mode="dark"]) .mento-welcome-card,
+:host([data-theme-mode="dark"]) .mento-suggestion-chip,
+:host([data-theme-mode="dark"]) .mento-feedback-btn,
+:host([data-theme-mode="dark"]) .mento-lead-form,
+:host([data-theme-mode="dark"]) .mento-more-dropdown,
+:host([data-theme-mode="dark"]) .mento-tip-bubble,
+:host([data-theme-mode="dark"]) .mento-floating-window,
+:host([data-theme-mode="dark"]) .mento-welcome-screen {
+  background: var(--mento-background);
+  color: var(--mento-text-primary);
+}
+
+:host([data-theme-mode="dark"]) .mento-welcome-card,
+:host([data-theme-mode="dark"]) .mento-suggestion-chip,
+:host([data-theme-mode="dark"]) .mento-feedback-btn {
+  border-color: var(--mento-border);
+}
+
+:host([data-theme-mode="dark"]) .mento-search-input,
+:host([data-theme-mode="dark"]) input,
+:host([data-theme-mode="dark"]) textarea {
+  color: var(--mento-text-primary);
+}
+
+:host([data-theme-mode="dark"]) .mento-md-table th,
+:host([data-theme-mode="dark"]) .mento-md-table td {
+  border-color: var(--mento-border);
+}
