@@ -32,6 +32,7 @@ import { parseDefaultSseEvent, normalizeStreamEvent } from "./adapters/protocol"
 import { createRestAdapter } from "./adapters/rest";
 import { resolveAdapter } from "./adapters/resolve";
 import { buildHistory, createMessage, storedMessageSequence } from "./services/chatbot.service";
+import { storedConversationId } from "./services/chatSession";
 export { CHAT_ERROR_MESSAGE } from "./config/defaults";
 export { splitReply } from "./services/parseSuggestions";
 
@@ -79,6 +80,7 @@ export {
   buildHistory,
   createMessage,
   storedMessageSequence,
+  storedConversationId,
 };
 
 export type { InitWidgetOptions, ChatbotWidgetInstance };

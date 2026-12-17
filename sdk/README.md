@@ -65,9 +65,13 @@ React copy; only `chatbot-widget-sdk/react` expects the host app's React.
 - **CDN / direct hosting**: upload `dist/chatbot-widget.iife.js` (and any maps) to your CDN or
   static server and load it with a `<script src="...">` tag. Pin a versioned path for cache
   safety; no build step is needed on the consumer side.
-- **Source in this monorepo**: the Next.js app imports `@/sdk/src/...` directly, so it does not
-  need the package or its lockfile. Consumer examples use the built `dist` through
-  `"chatbot-widget-sdk": "file:../.."`.
+- **GitHub dependency**: the SDK is published from
+  `https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git`. Install it with
+  `npm install "git+https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git#main"` (or add
+  `"chatbot-widget-sdk": "git+https://github.com/AvetoGit/Aveto_AI_Chat_sdk.git#main"` to
+  `package.json`). The repository root exposes the prebuilt `sdk/dist` files. The kept local
+  copy in this project is for SDK development; consumer examples inside it use the built `dist`
+  through `"chatbot-widget-sdk": "file:../.."`.
 
 ## Integration
 
@@ -452,7 +456,7 @@ helpers: `init`, `destroy`, `destroyAll`, `open`, `close`, `toggle`, `updateConf
 `WidgetController`, `DEFAULT_CONFIG`, `resolveConfig`, `updateResolvedConfig`, `deepMerge`,
 `WidgetContext`, `WidgetProvider`, `useWidget`, `widgetDomEventName`, `WIDGET_DOM_EVENT_PREFIX`,
 `encryptLeadPayload`, approved-link helpers, protocol helpers, `createRestAdapter`,
-`resolveAdapter`, `buildHistory`, `createMessage`, `storedMessageSequence`, `splitReply`,
+`resolveAdapter`, `buildHistory`, `createMessage`, `storedMessageSequence`, `storedConversationId`, `splitReply`,
 `CHAT_ERROR_MESSAGE`. `chatbot-widget-sdk/react` exports default/named `ChatbotWidgetReact`,
 `ChatbotWidgetReactHandle`, `ChatbotWidgetReactProps` and re-exports config/event types.
 

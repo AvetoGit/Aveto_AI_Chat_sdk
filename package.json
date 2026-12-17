@@ -1,0 +1,47 @@
+{
+  "name": "chatbot-widget-sdk",
+  "version": "1.0.0",
+  "description": "Framework-independent embeddable chatbot widget SDK built on React and Web Components (Shadow DOM).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "main": "./sdk/dist/chatbot-widget.es.js",
+  "module": "./sdk/dist/chatbot-widget.es.js",
+  "types": "./sdk/dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./sdk/dist/types/index.d.ts",
+      "import": "./sdk/dist/chatbot-widget.es.js",
+      "default": "./sdk/dist/chatbot-widget.es.js"
+    },
+    "./react": {
+      "types": "./sdk/dist/types/react.d.ts",
+      "import": "./sdk/dist/react.es.js",
+      "default": "./sdk/dist/react.es.js"
+    },
+    "./dist/chatbot-widget.iife.js": "./sdk/dist/chatbot-widget.iife.js",
+    "./dist/chatbot-widget.es.js": "./sdk/dist/chatbot-widget.es.js",
+    "./dist/react.es.js": "./sdk/dist/react.es.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "sdk/dist",
+    "sdk/README.md"
+  ],
+  "sideEffects": [
+    "./sdk/dist/chatbot-widget.iife.js",
+    "./sdk/dist/chatbot-widget.es.js",
+    "./sdk/dist/react.es.js"
+  ],
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

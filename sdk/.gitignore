@@ -1,6 +1,4 @@
 node_modules/
-dist/
 examples/*/node_modules/
-examples/*/dist/
-examples/*/.angular/
+examples/*/examples/*/.angular/
 *.tsbuildinfo
